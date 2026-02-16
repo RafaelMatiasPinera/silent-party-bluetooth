@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎧 Audio Sync Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: rgba(255,255,255,0.95);
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .header h1 {
+            text-align: center;
+            color: #667eea;
+            font-size: 2em;
+        }
+        
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .tab {
+            padding: 12px 20px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .tab:hover {
+            background: #e0e0e0;
+        }
+        
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .panel-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+        
+        .sink-control {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .sink-status {
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+        
+        .sink-status.active {
+            color: #27ae60;
+        }
+        
+        .sink-status.inactive {
+            color: #95a5a6;
+        }
+        
+        .sink-btn {
+            padding: 20px 40px;
+            font-size: 1.3em;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 10px;
+        }
+        
+        .btn-start {
+            background: #27ae60;
+            color: white;
+        }
+        
+        .btn-start:hover {
+            background: #229954;
+            transform: scale(1.05);
+        }
+        
+        .btn-stop {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .btn-stop:hover {
+            background: #c0392b;
+            transform: scale(1.05);
+        }
+        
+        .sink-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            font-size: 1.1em;
+        }
+        
+        .device {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .device.connected {
+            background: #d5f4e6;
+            border-left: 4px solid #27ae60;
+        }
+        
+        .device-info {
+            flex: 1;
+        }
+        
+        .device-name {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+        
+        .device-details {
+            font-size: 0.9em;
+            color: #666;
+        }
+        
+        .device-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+        
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+        
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .controller-select {
+            padding: 8px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            background: white;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-left: 8px;
+        }
+        
+        .badge-success {
+            background: #27ae60;
+            color: white;
+        }
+        
+        .badge-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+        
+        .badge-warning {
+            background: #f39c12;
+            color: white;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .controller {
+            padding: 15px;
+            background: #ecf0f1;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            border-left: 5px solid #3498db;
+        }
+        
+        .controller.active {
+            background: #d5f4e6;
+            border-left-color: #27ae60;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+        }
+        
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .volume-control.connected {
+            background: #d5f4e6;
+        }
+        
+        .volume-slider {
+            flex: 1;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+        
+        .volume-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            border: none;
+        }
+        
+        .volume-value {
+            min-width: 50px;
+            text-align: center;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .auto-cal-instructions {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #f39c12;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎧 Audio Sync Dashboard</h1>
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('virtualsink')">🔊 Virtual Sink</button>
+            <button class="tab" onclick="showTab('bluetooth')">📡 Conexiones</button>
+            <button class="tab" onclick="showTab('calibrate')">🎯 Calibración</button>
+            <button class="tab" onclick="showTab('autocal')">🤖 Auto-Calibración</button>
+            <button class="tab" onclick="showTab('volume')">🔈 Volumen</button>
+        </div>
+    </div>
+    
+    <div class="container">
+        <!-- TAB: VIRTUAL SINK -->
+        <div id="tab-virtualsink" class="tab-content active">
+            <div class="panel">
+                <div class="sink-control">
+                    <div id="sink-status" class="sink-status inactive">⏸️</div>
+                    <h2 id="sink-status-text">Virtual Sink Desactivado</h2>
+                    
+                    <div style="margin: 30px 0;">
+                        <button class="sink-btn btn-start" onclick="startVirtualSink()">
+                            ▶️ ACTIVAR SINCRONIZACIÓN
+                        </button>
+                        <button class="sink-btn btn-stop" onclick="stopVirtualSink()">
+                            ⏹️ DESACTIVAR
+                        </button>
+                    </div>
+                    
+                    <div id="sink-info" class="sink-info">
+                        <div>Conectando a <span id="device-count">0</span> dispositivos</div>
+                        <div style="margin-top: 10px;">
+                            <span id="auto-recal-status" style="color: #27ae60;">
+                                🔄 Recalibración automática: cada 60s
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-title">📝 Instrucciones</div>
+                <ol style="margin-left: 20px; line-height: 2;">
+                    <li>Conectá tus dispositivos Bluetooth en "Conexiones"</li>
+                    <li>Calibrá cada dispositivo en "Calibración" o "Auto-Calibración"</li>
+                    <li>Activá el Virtual Sink aquí arriba</li>
+                    <li>Ajustá volúmenes individuales en "Volumen"</li>
+                    <li>¡El sistema se recalibra automáticamente cada 60 segundos!</li>
+                </ol>
+            </div>
+        </div>
+        
+        <!-- TAB: BLUETOOTH -->
+        <div id="tab-bluetooth" class="tab-content">
+            <div class="grid">
+                <div class="panel">
+                    <div class="panel-title">📡 Adaptadores</div>
+                    <div id="controllers-list">
+                        <div class="loading">⏳ Cargando...</div>
+                    </div>
+                </div>
+                
+                <div class="panel">
+                    <div class="panel-title">🎧 Dispositivos</div>
+                    <div id="devices-list">
+                        <div class="loading">⏳ Cargando...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- TAB: CALIBRACIÓN MANUAL -->
+        <div id="tab-calibrate" class="tab-content">
+            <div class="panel">
+                <div class="panel-title">🎯 Calibración Manual</div>
+                
+                <div style="background: #d1ecf1; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #0c5460;">
+                    <strong>💡 Instrucciones:</strong>
+                    <ol style="margin: 10px 0 0 20px;">
+                        <li>Asegurate que el dispositivo esté conectado</li>
+                        <li>Presioná "Calibrar"</li>
+                        <li>Tocá el botón cuando escuches el beep</li>
+                        <li>La latencia se guarda automáticamente</li>
+                    </ol>
+                </div>
+                
+                <div id="calibrate-list">
+                    <div class="loading">⏳ Cargando dispositivos...</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- TAB: AUTO-CALIBRACIÓN -->
+        <div id="tab-autocal" class="tab-content">
+            <div class="panel">
+                <div class="panel-title">🤖 Calibración Automática (Correlación Acústica)</div>
+                
+                <div class="auto-cal-instructions">
+                    <strong>⚙️ Cómo funciona:</strong>
+                    <ol style="margin: 10px 0 0 20px;">
+                        <li><strong>Poné el auricular cerca del micrófono</strong> de tu PC (a unos 5-10 cm)</li>
+                        <li>Presioná "Calibrar Automáticamente"</li>
+                        <li>El sistema reproduce un beep y lo graba</li>
+                        <li>Calcula la latencia automáticamente</li>
+                        <li>¡No necesitás hacer nada más!</li>
+                    </ol>
+                    <p style="margin-top: 10px; color: #856404;">
+                        <strong>⚠️ Importante:</strong> Asegurate que el ambiente esté relativamente silencioso para mejores resultados.
+                    </p>
+                </div>
+                
+                <div id="autocal-list">
+                    <div class="loading">⏳ Cargando dispositivos...</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- TAB: VOLUMEN -->
+        <div id="tab-volume" class="tab-content">
+            <div class="panel">
+                <div class="panel-title">🔈 Control de Volumen Individual</div>
+                
+                <div style="background: #d1ecf1; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <strong>💡 Tip:</strong> Ajustá el volumen de cada auricular individualmente. Los cambios se aplican en tiempo real.
+                </div>
+                
+                <div id="volume-list">
+                    <div class="loading">⏳ Cargando dispositivos...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let controllers = [];
+        let devices = [];
+        let calibrating = null;
+        let calibrationStartTime = null;
+        let currentTab = 'virtualsink';
+        let autoCalibrating = false;
+
+        // Cargar datos al iniciar
+        loadAll();
+        checkVirtualSinkStatus();
+
+        function showTab(tabName) {
+            // Ocultar todos los tabs
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            
+            // Mostrar tab seleccionado
+            document.getElementById('tab-' + tabName).classList.add('active');
+            
+            // Marcar botón activo
+            document.querySelectorAll('.tab').forEach(tab => {
+                if (tab.textContent.includes(getTabIcon(tabName))) {
+                    tab.classList.add('active');
+                }
+            });
+            
+            currentTab = tabName;
+        }
+        
+        function getTabIcon(tabName) {
+            const icons = {
+                'virtualsink': '🔊',
+                'bluetooth': '📡',
+                'calibrate': '🎯',
+                'autocal': '🤖',
+                'volume': '🔈'
+            };
+            return icons[tabName] || '';
+        }
+
+        function loadAll() {
+            loadControllers();
+            loadDevices();
+        }
+
+        function loadControllers() {
+            fetch('/api/controllers')
+                .then(res => res.json())
+                .then(data => {
+                    controllers = data;
+                    renderControllers();
+                });
+        }
+
+        function loadDevices() {
+            fetch('/api/devices')
+                .then(res => res.json())
+                .then(data => {
+                    devices = data;
+                    renderDevices();
+                    renderCalibrateList();
+                    renderAutoCalList();
+                    renderVolumeList();
+                });
+        }
+
+        function renderControllers() {
+            const container = document.getElementById('controllers-list');
+            
+            if (controllers.length === 0) {
+                container.innerHTML = '<div class="loading">No hay adaptadores</div>';
+                return;
+            }
+
+            container.innerHTML = controllers.map(ctrl => `
+                <div class="controller ${ctrl.status === 'UP' ? 'active' : ''}">
+                    <strong>📡 ${ctrl.name}</strong><br>
+                    <small>${ctrl.mac || 'N/A'}</small><br>
+                    <span class="badge ${ctrl.status === 'UP' ? 'badge-success' : 'badge-secondary'}">
+                        ${ctrl.status}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        function renderDevices() {
+            const container = document.getElementById('devices-list');
+            
+            if (devices.length === 0) {
+                container.innerHTML = '<div class="loading">No hay dispositivos</div>';
+                return;
+            }
+
+            container.innerHTML = devices.map(device => `
+                <div class="device ${device.connected ? 'connected' : ''}">
+                    <div class="device-info">
+                        <div class="device-name">
+                            🎧 ${device.name}
+                            <span class="badge ${device.connected ? 'badge-success' : 'badge-secondary'}">
+                                ${device.connected ? '● Conectado' : '○ Desconectado'}
+                            </span>
+                            ${device.calibrated ? '<span class="badge badge-warning">✓ Calibrado</span>' : ''}
+                        </div>
+                        <div class="device-details">
+                            ${device.mac}
+                            ${device.connected ? ` • ${device.controller}` : ''}
+                            ${device.latency_ms !== null ? ` • ${device.latency_ms}ms` : ''}
+                        </div>
+                    </div>
+                    <div class="device-controls">
+                        ${!device.connected ? `
+                            <select class="controller-select" id="ctrl-${device.mac.replace(/:/g, '-')}">
+                                ${controllers.filter(c => c.status === 'UP').map(c => `
+                                    <option value="${c.name}">${c.name}</option>
+                                `).join('')}
+                            </select>
+                            <button class="btn btn-primary" onclick="connectDevice('${device.mac}')">
+                                Conectar
+                            </button>
+                        ` : `
+                            <button class="btn btn-danger" onclick="disconnectDevice('${device.mac}')">
+                                Desconectar
+                            </button>
+                        `}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderCalibrateList() {
+            const container = document.getElementById('calibrate-list');
+            const connected = devices.filter(d => d.connected);
+            
+            if (connected.length === 0) {
+                container.innerHTML = '<div class="loading">No hay dispositivos conectados</div>';
+                return;
+            }
+
+            container.innerHTML = connected.map(device => `
+                <div class="device connected">
+                    <div class="device-info">
+                        <div class="device-name">
+                            🎧 ${device.name}
+                            ${device.calibrated ? 
+                                `<span class="badge badge-success">✓ ${device.latency_ms}ms</span>` : 
+                                '<span class="badge badge-secondary">No calibrado</span>'}
+                        </div>
+                        <div class="device-details">${device.mac}</div>
+                    </div>
+                    <div class="device-controls">
+                        <button class="btn btn-primary" 
+                                onclick="startCalibration('${device.mac}')"
+                                id="cal-btn-${device.mac.replace(/:/g, '-')}">
+                            ${device.calibrated ? '🔄 Recalibrar' : '🎯 Calibrar'}
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderAutoCalList() {
+            const container = document.getElementById('autocal-list');
+            const connected = devices.filter(d => d.connected);
+            
+            if (connected.length === 0) {
+                container.innerHTML = '<div class="loading">No hay dispositivos conectados</div>';
+                return;
+            }
+
+            container.innerHTML = connected.map(device => `
+                <div class="device connected">
+                    <div class="device-info">
+                        <div class="device-name">
+                            🎧 ${device.name}
+                            ${device.calibrated ? 
+                                `<span class="badge badge-success">✓ ${device.latency_ms}ms</span>` : 
+                                '<span class="badge badge-secondary">No calibrado</span>'}
+                        </div>
+                        <div class="device-details">${device.mac}</div>
+                    </div>
+                    <div class="device-controls">
+                        <button class="btn btn-success" 
+                                onclick="startAutoCalibration('${device.mac}')"
+                                id="autocal-btn-${device.mac.replace(/:/g, '-')}">
+                            🤖 Calibrar Automáticamente
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderVolumeList() {
+            const container = document.getElementById('volume-list');
+            const connected = devices.filter(d => d.connected);
+            
+            if (connected.length === 0) {
+                container.innerHTML = '<div class="loading">No hay dispositivos conectados</div>';
+                return;
+            }
+
+            container.innerHTML = connected.map(device => `
+                <div class="volume-control connected">
+                    <div style="flex: 1;">
+                        <div style="font-weight: bold; margin-bottom: 5px;">
+                            🎧 ${device.name}
+                        </div>
+                        <div style="font-size: 0.85em; color: #666;">
+                            ${device.mac}
+                        </div>
+                    </div>
+                    <input type="range" 
+                           class="volume-slider" 
+                           min="0" 
+                           max="100" 
+                           value="${device.volume}"
+                           oninput="updateVolume('${device.sink_name}', this.value, '${device.mac.replace(/:/g, '-')}')"
+                           id="vol-slider-${device.mac.replace(/:/g, '-')}">
+                    <div class="volume-value" id="vol-value-${device.mac.replace(/:/g, '-')}">
+                        ${device.volume}%
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function connectDevice(mac) {
+            const select = document.getElementById('ctrl-' + mac.replace(/:/g, '-'));
+            const controller = select ? select.value : 'hci0';
+            
+            fetch('/api/connect', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mac, controller })
+            }).then(() => setTimeout(loadAll, 2000));
+        }
+
+        function disconnectDevice(mac) {
+            fetch('/api/disconnect', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mac })
+            }).then(() => setTimeout(loadAll, 1000));
+        }
+
+        // CALIBRACIÓN MANUAL
+        function startCalibration(mac) {
+            if (calibrating) return;
+            
+            calibrating = mac;
+            const btn = document.getElementById('cal-btn-' + mac.replace(/:/g, '-'));
+            btn.textContent = '🔊 Escuchá el beep y tocá AQUÍ';
+            btn.style.background = '#f39c12';
+            
+            fetch('/api/calibrate/start', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mac })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    calibrationStartTime = data.start_time;
+                    btn.onclick = () => submitCalibration(mac);
+                }
+            });
+        }
+
+        function submitCalibration(mac) {
+            if (!calibrating || !calibrationStartTime) return;
+            
+            const responseTime = Date.now();
+            const latency_ms = Math.round(responseTime - calibrationStartTime);
+            
+            const btn = document.getElementById('cal-btn-' + mac.replace(/:/g, '-'));
+            btn.textContent = '⏳ Guardando...';
+            btn.onclick = null;
+            
+            fetch('/api/calibrate/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mac, latency_ms })
+            })
+            .then(() => {
+                btn.textContent = `✅ ${latency_ms}ms`;
+                btn.style.background = '#27ae60';
+                
+                setTimeout(() => {
+                    calibrating = null;
+                    calibrationStartTime = null;
+                    loadAll();
+                }, 2000);
+            });
+        }
+
+        // CALIBRACIÓN AUTOMÁTICA
+        function startAutoCalibration(mac) {
+            if (autoCalibrating) return;
+            
+            autoCalibrating = true;
+            const btn = document.getElementById('autocal-btn-' + mac.replace(/:/g, '-'));
+            const originalText = btn.textContent;
+            
+            btn.textContent = '🎤 Grabando... (3s)';
+            btn.disabled = true;
+            btn.style.background = '#f39c12';
+            
+            fetch('/api/calibrate/auto', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mac })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    btn.textContent = `✅ Auto-calibrado: ${data.latency_ms}ms`;
+                    btn.style.background = '#27ae60';
+                    
+                    setTimeout(() => {
+                        autoCalibrating = false;
+                        btn.disabled = false;
+                        loadAll();
+                    }, 3000);
+                } else {
+                    btn.textContent = `❌ Error: ${data.error}`;
+                    btn.style.background = '#e74c3c';
+                    
+                    setTimeout(() => {
+                        autoCalibrating = false;
+                        btn.disabled = false;
+                        btn.textContent = originalText;
+                        btn.style.background = '';
+                    }, 3000);
+                }
+            })
+            .catch(err => {
+                console.error('Error:', err);
+                btn.textContent = '❌ Error';
+                btn.style.background = '#e74c3c';
+                
+                setTimeout(() => {
+                    autoCalibrating = false;
+                    btn.disabled = false;
+                    btn.textContent = originalText;
+                    btn.style.background = '';
+                }, 2000);
+            });
+        }
+
+        // VOLUMEN
+        function updateVolume(sink_name, volume, macId) {
+            document.getElementById('vol-value-' + macId).textContent = volume + '%';
+            
+            // Debounce - solo enviar al servidor después de 300ms sin cambios
+            clearTimeout(window.volumeTimeout);
+            window.volumeTimeout = setTimeout(() => {
+                fetch('/api/volume/set', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sink_name, volume: parseInt(volume) })
+                });
+            }, 300);
+        }
+
+        // VIRTUAL SINK
+        function checkVirtualSinkStatus() {
+            fetch('/api/virtualsink/status')
+                .then(res => res.json())
+                .then(data => {
+                    const statusDiv = document.getElementById('sink-status');
+                    const statusText = document.getElementById('sink-status-text');
+                    const deviceCount = document.getElementById('device-count');
+                    const autoRecalStatus = document.getElementById('auto-recal-status');
+                    
+                    if (data.active) {
+                        statusDiv.textContent = '▶️';
+                        statusDiv.className = 'sink-status active';
+                        statusText.textContent = 'Virtual Sink Activo';
+                        autoRecalStatus.style.display = 'block';
+                    } else {
+                        statusDiv.textContent = '⏸️';
+                        statusDiv.className = 'sink-status inactive';
+                        statusText.textContent = 'Virtual Sink Desactivado';
+                        autoRecalStatus.style.display = 'none';
+                    }
+                    
+                    deviceCount.textContent = data.devices_count;
+                });
+        }
+
+        function startVirtualSink() {
+            fetch('/api/virtualsink/start', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('✅ Virtual Sink activado!\n\n• Audio sincronizado activado\n• Recalibración automática cada 60s');
+                    } else {
+                        alert('❌ Error. Asegurate que haya dispositivos conectados y calibrados.');
+                    }
+                    checkVirtualSinkStatus();
+                });
+        }
+
+        function stopVirtualSink() {
+            fetch('/api/virtualsink/stop', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('⏹️ Virtual Sink desactivado.\n• Recalibración automática detenida');
+                    }
+                    checkVirtualSinkStatus();
+                });
+        }
+
+        // Auto-refresh
+        setInterval(() => {
+            if (!calibrating && !autoCalibrating) {
+                if (currentTab === 'bluetooth' || currentTab === 'volume') loadAll();
+                if (currentTab === 'calibrate' || currentTab === 'autocal') loadDevices();
+            }
+            checkVirtualSinkStatus();
+        }, 5000);
+    </script>
+</body>
+</html>

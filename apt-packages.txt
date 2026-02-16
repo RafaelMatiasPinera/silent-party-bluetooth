@@ -1,0 +1,9 @@
+bluez
+bluez-tools
+pulseaudio
+pulseaudio-module-bluetooth
+python3
+python3-pip
+python3-venv
+libbluetooth-dev
+portaudio19-dev
